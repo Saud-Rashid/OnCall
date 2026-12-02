@@ -1,0 +1,22 @@
+# Lab report files (kept local, excluded from GitHub)
+REPORT.html
+REPORT.md
+*.pdf
+
+# Compiled C++ binaries & object files
+bin/
+*.exe
+*.o
+*.obj
+*.out
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+
+# Editor / OS clutter
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

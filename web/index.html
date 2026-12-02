@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MediQueue ER — Hospital & Emergency Patient Queue System</title>
+  <style>
+    :root {
+      --bg: #0b1220;
+      --surface: #121c30;
+      --surface-2: #18253e;
+      --border: #253659;
+      --text: #e6eefb;
+      --muted: #93a7c8;
+      --accent: #38bdf8;
+      --crit: #ef4444;
+      --high: #f97316;
+      --mod: #eab308;
+      --low: #22c55e;
+      --rout: #06b6d4;
+      --ok: #10b981;
+      --err: #f43f5e;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      min-height: 100vh;
+    }
+    header {
+      background: linear-gradient(135deg, #0f1b33 0%, #152847 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-badge {
+      width: 40px; height: 40px; border-radius: 10px;
+      background: linear-gradient(135deg, #ef4444, #f97316);
+      display: grid; place-items: center; font-weight: 800; font-size: 20px; color: #fff;
+      box-shadow: 0 4px 16px rgba(239,68,68,0.35);
+    }
+    .brand h1 { font-size: 18px; font-weight: 700; letter-spacing: 0.2px; }
+    .brand p { font-size: 12px; color: var(--muted); }
+    .header-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+    button {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      padding: 8px 13px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.08s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+    button:hover { background: #213254; border-color: var(--accent); }
+    button:active { transform: scale(0.98); }
+    .btn-primary { background: #0284c7; border-color: #38bdf8; color: #fff; }
+    .btn-primary:hover { background: #0369a1; }
+    .btn-call { background: linear-gradient(135deg, #dc2626, #ea580c); border-color: #fb923c; color: #fff; }
+    .btn-call:hover { filter: brightness(1.1); }
+    .btn-undo { background: #4338ca; border-color: #818cf8; color: #fff; }
+    .btn-danger { background: #7f1d1d; border-color: #f43f5e; color: #fecdd3; }
+    .btn-sm { padding: 4px 9px; font-size: 11px; border-radius: 6px; }
+
+    .toast {
+      margin: 12px 24px 0;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .toast.ok { border-color: rgba(16,185,129,0.55); background: rgba(16,185,129,0.1); color: #a7f3d0; }
+    .toast.err { border-color: rgba(244,63,94,0.6); background: rgba(244,63,94,0.12); color: #fecdd3; }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+      gap: 12px;
+      padding: 14px 24px;
+    }
+    .metric-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+    .metric-card .label { font-size: 11px; text-transform: uppercase; color: var(--muted); letter-spacing: 0.6px; }
+    .metric-card .val { font-size: 22px; font-weight: 700; margin-top: 2px; }
+    .metric-card .sub { font-size: 11px; color: var(--accent); margin-top: 2px; }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 350px 1fr;
+      gap: 16px;
+      padding: 0 24px 28px;
+    }
+    @media (max-width: 1024px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    .panel h2 {
+      font-size: 14px;
+      font-weight: 700;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: #f1f5f9;
+    }
+    .badge-tech {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(56,189,248,0.14);
+      color: var(--accent);
+      border: 1px solid rgba(56,189,248,0.3);
+    }
+
+    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; margin-top: 8px; }
+    input, select {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 13px;
+    }
+    input:focus, select:focus { outline: none; border-color: var(--accent); }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+    .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+    .tab-btn { font-size: 12px; padding: 7px 12px; border-radius: 8px; }
+    .tab-btn.active { background: #0284c7; border-color: #38bdf8; color: #fff; }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+
+    .sev-pill {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #fff;
+    }
+    .sev-1 { background: var(--crit); }
+    .sev-2 { background: var(--high); }
+    .sev-3 { background: #ca8a04; }
+    .sev-4 { background: #16a34a; }
+    .sev-5 { background: #0891b2; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th, td { text-align: left; padding: 8px 9px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.4px; }
+    tr:hover td { background: rgba(255,255,255,0.02); }
+
+    .heap-svg-wrap {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      margin-bottom: 12px;
+      overflow-x: auto;
+    }
+    .slots-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .slot-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      min-width: 130px;
+      font-size: 12px;
+    }
+    .slot-box.front-slot { border-color: #22c55e; box-shadow: 0 0 0 1px rgba(34,197,94,0.3); }
+    .dll-chain { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 12px; }
+    .dll-node {
+      background: var(--bg);
+      border: 1px solid var(--accent);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 12px;
+    }
+    .dll-arrow { color: var(--accent); font-weight: 700; }
+
+    .search-hit {
+      background: rgba(56,189,248,0.1);
+      border: 1px solid var(--accent);
+      border-radius: 8px;
+      padding: 10px;
+      margin-top: 10px;
+      font-size: 12.5px;
+    }
+    .empty-msg { color: var(--muted); font-size: 13px; padding: 14px 0; text-align: center; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-badge">+</div>
+      <div>
+        <h1>MediQueue ER — Hospital & Emergency Patient Queue System</h1>
+        <p>CSE 2103 Data Structures Lab Project | Pure C++ Core (No STL Containers) + Live Visualizer</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="btn-call" onclick="callNextPatient()">Call Next Patient</button>
+      <button class="btn-undo" onclick="undoAction()">Undo Last Action</button>
+      <button onclick="loadDemo()">Load Demo Data</button>
+      <button class="btn-danger" onclick="resetAll()">Clear All</button>
+    </div>
+  </header>
+
+  <div id="toast" class="toast ok">
+    <span id="toast-text">Connected to C++ Hospital Engine.</span>
+    <span style="font-size:11px;opacity:0.8">Backend: bin/hospital_engine.exe --api</span>
+  </div>
+
+  <section class="metrics">
+    <div class="metric-card">
+      <div class="label">1. ER Min-Heap</div>
+      <div class="val" id="m-er">0 / 50</div>
+      <div class="sub">Priority Triage (O(log n) insert/extract)</div>
+    </div>
+    <div class="metric-card">
+      <div class="label">2. OPD Circular Queue</div>
+      <div class="val" id="m-opd">0 / 50</div>
+      <div class="sub" id="m-opd-ptr">front: 0, rear: -1 (O(1) FIFO)</div>
+    </div>
+    <div class="metric-card">
+      <div class="label">3. Master Hash Table</div>
+      <div class="val" id="m-hash">0 / 200</div>
+      <div class="sub" id="m-hash-lf">53 Buckets | Load: 0.00 (O(1) lookup)</div>
+    </div>
+    <div class="metric-card">
+      <div class="label">4. Treatment Doubly List</div>
+      <div class="val" id="m-dll">0</div>
+      <div class="sub">Active & Discharged (O(1) tail/relink)</div>
+    </div>
+    <div class="metric-card">
+      <div class="label">5. Undo Stack (LIFO)</div>
+      <div class="val" id="m-stack">0 / 64</div>
+      <div class="sub">Reversible History (O(1) push/pop)</div>
+    </div>
+  </section>
+
+  <main class="layout">
+    <!-- Left Controls -->
+    <div>
+      <div class="panel">
+        <h2>Register New Patient <span class="badge-tech">Insert</span></h2>
+        <form onsubmit="registerPatient(event)">
+          <div class="row-2">
+            <div>
+              <label>Patient ID</label>
+              <input type="number" id="reg-id" min="1" required />
+            </div>
+            <div>
+              <label>Age</label>
+              <input type="number" id="reg-age" min="0" max="130" value="32" required />
+            </div>
+          </div>
+          <label>Full Name</label>
+          <input type="text" id="reg-name" placeholder="e.g. Tanvir Ahmed" required />
+          <div class="row-2">
+            <div>
+              <label>Contact</label>
+              <input type="text" id="reg-contact" value="01711-000111" />
+            </div>
+            <div>
+              <label>Triage Severity</label>
+              <select id="reg-sev">
+                <option value="1">1 - CRITICAL (ER Heap)</option>
+                <option value="2">2 - HIGH (ER Heap)</option>
+                <option value="3">3 - MODERATE (ER Heap)</option>
+                <option value="4" selected>4 - LOW (OPD Queue)</option>
+                <option value="5">5 - ROUTINE (OPD Queue)</option>
+              </select>
+            </div>
+          </div>
+          <label>Medical Condition / Symptoms</label>
+          <input type="text" id="reg-cond" placeholder="e.g. Chest pain / Viral fever" required />
+          <button type="submit" class="btn-primary" style="width:100%;margin-top:12px;">
+            Admit & Route Patient
+          </button>
+        </form>
+      </div>
+
+      <div class="panel">
+        <h2>Search Patient (Hash Lookup) <span class="badge-tech">O(1) Avg</span></h2>
+        <div style="display:flex;gap:8px;">
+          <input type="number" id="search-id" placeholder="Enter Patient ID (e.g. 1003)" />
+          <button class="btn-primary" onclick="searchPatient()">Search</button>
+        </div>
+        <div id="search-box"></div>
+      </div>
+
+      <div class="panel">
+        <h2>Doctor Dispatch Room <span class="badge-tech">ExtractMin / Dequeue</span></h2>
+        <label>Target Ward / Consultation Room (Optional)</label>
+        <input type="text" id="ward-input" placeholder="Auto (ER Trauma Bay / OPD Room 1)" />
+        <button class="btn-call" style="width:100%;margin-top:10px;" onclick="callNextPatient()">
+          Dispatch Next Highest-Priority Patient
+        </button>
+      </div>
+    </div>
+
+    <!-- Right Visualizations -->
+    <div>
+      <div class="panel">
+        <div class="tabs">
+          <button class="tab-btn active" onclick="switchTab('tab-er', this)">1. ER Min-Heap</button>
+          <button class="tab-btn" onclick="switchTab('tab-opd', this)">2. OPD Circular Queue</button>
+          <button class="tab-btn" onclick="switchTab('tab-dll', this)">3. Treatment Doubly List</button>
+          <button class="tab-btn" onclick="switchTab('tab-hash', this)">4. Hash Table & Registry</button>
+          <button class="tab-btn" onclick="switchTab('tab-stack', this)">5. Undo Stack</button>
+          <button class="tab-btn" onclick="switchTab('tab-complex', this)">Complexity Table</button>
+        </div>
+
+        <!-- 1. ER Min-Heap -->
+        <div id="tab-er" class="tab-pane active">
+          <h2>Emergency Triage Min-Heap <span class="badge-tech">Binary Heap Tree + Priority Order</span></h2>
+          <div class="heap-svg-wrap" id="heap-tree-svg"></div>
+          <div id="er-table-wrap"></div>
+        </div>
+
+        <!-- 2. OPD Circular Queue -->
+        <div id="tab-opd" class="tab-pane">
+          <h2>OPD Circular Array Queue <span class="badge-tech">FIFO Wrap-Around</span></h2>
+          <div id="opd-slots" class="slots-strip"></div>
+          <div id="opd-table-wrap"></div>
+        </div>
+
+        <!-- 3. Treatment DLL -->
+        <div id="tab-dll" class="tab-pane">
+          <h2>
+            Treatment & Discharge Doubly Linked List
+            <span>
+              <button class="btn-sm" onclick="toggleDllOrder()">Toggle Forward / Backward</button>
+            </span>
+          </h2>
+          <div id="dll-chain" class="dll-chain"></div>
+          <div id="dll-table-wrap"></div>
+        </div>
+
+        <!-- 4. Hash Table -->
+        <div id="tab-hash" class="tab-pane">
+          <h2>Master Patient Hash Table <span class="badge-tech">Separate Chaining (53 Buckets)</span></h2>
+          <div id="hash-buckets" class="slots-strip"></div>
+          <div id="hash-table-wrap"></div>
+        </div>
+
+        <!-- 5. Undo Stack -->
+        <div id="tab-stack" class="tab-pane">
+          <h2>Action Audit & Undo Stack <span class="badge-tech">LIFO (Top -> Bottom)</span></h2>
+          <div id="stack-list"></div>
+        </div>
+
+        <!-- 6. Complexity Reference -->
+        <div id="tab-complex" class="tab-pane">
+          <h2>Time & Space Complexity Reference (Requirement #5)</h2>
+          <table>
+            <thead>
+              <tr>
+                <th>Data Structure</th>
+                <th>Insert</th>
+                <th>Delete</th>
+                <th>Search</th>
+                <th>Update</th>
+                <th>Traverse</th>
+                <th>Space</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Min-Heap</strong> (ER Triage)</td>
+                <td>O(log n)</td>
+                <td>O(log n) extract<br/>O(n) by ID</td>
+                <td>O(n)</td>
+                <td>O(n) find + O(log n) heapify</td>
+                <td>O(n) level<br/>O(n log n) sorted</td>
+                <td>O(C) array</td>
+              </tr>
+              <tr>
+                <td><strong>Circular Queue</strong> (OPD)</td>
+                <td>O(1)</td>
+                <td>O(1) front<br/>O(n) by ID</td>
+                <td>O(n)</td>
+                <td>O(n)</td>
+                <td>O(n)</td>
+                <td>O(C) array</td>
+              </tr>
+              <tr>
+                <td><strong>Hash Table</strong> (Chaining)</td>
+                <td>O(1) avg<br/>O(n) worst</td>
+                <td>O(1) avg<br/>O(n) worst</td>
+                <td>O(1) avg<br/>O(n) worst</td>
+                <td>O(1) avg</td>
+                <td>O(B + n)</td>
+                <td>O(B + n)</td>
+              </tr>
+              <tr>
+                <td><strong>Doubly Linked List</strong></td>
+                <td>O(1) tail</td>
+                <td>O(n) by ID<br/>(O(1) relink)</td>
+                <td>O(n)</td>
+                <td>O(n)</td>
+                <td>O(n) fwd/bwd</td>
+                <td>O(n)</td>
+              </tr>
+              <tr>
+                <td><strong>Stack</strong> (Undo Log)</td>
+                <td>O(1) push</td>
+                <td>O(1) pop</td>
+                <td>O(n)</td>
+                <td>O(n)</td>
+                <td>O(n)</td>
+                <td>O(C) array</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    let currentState = null;
+    let dllReversed = false;
+
+    function esc(s) {
+      return String(s ?? "").replace(/[&<>"']/g, m => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;"
+      }[m]));
+    }
+
+    function showToast(ok, msg) {
+      const box = document.getElementById("toast");
+      box.className = "toast " + (ok ? "ok" : "err");
+      document.getElementById("toast-text").textContent = msg;
+    }
+
+    async function api(path, body = null) {
+      const opts = body
+        ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }
+        : { method: "GET" };
+      const res = await fetch(path, opts);
+      const data = await res.json();
+      currentState = data;
+      showToast(data.ok, data.message);
+      render(data);
+      return data;
+    }
+
+    function switchTab(id, btn) {
+      document.querySelectorAll(".tab-pane").forEach(el => el.classList.remove("active"));
+      document.querySelectorAll(".tab-btn").forEach(el => el.classList.remove("active"));
+      document.getElementById(id).classList.add("active");
+      btn.classList.add("active");
+    }
+
+    function toggleDllOrder() {
+      dllReversed = !dllReversed;
+      if (currentState) renderTreatmentList(currentState.treatmentList);
+    }
+
+    async function registerPatient(e) {
+      e.preventDefault();
+      await api("/api/register", {
+        id: Number(document.getElementById("reg-id").value),
+        name: document.getElementById("reg-name").value,
+        age: Number(document.getElementById("reg-age").value),
+        contact: document.getElementById("reg-contact").value,
+        condition: document.getElementById("reg-cond").value,
+        severity: Number(document.getElementById("reg-sev").value)
+      });
+      document.getElementById("reg-name").value = "";
+      document.getElementById("reg-cond").value = "";
+    }
+
+    async function callNextPatient() {
+      const ward = document.getElementById("ward-input").value;
+      await api("/api/call-next", { ward });
+    }
+
+    async function searchPatient() {
+      const id = Number(document.getElementById("search-id").value);
+      if (!id) return;
+      await api("/api/search", { id });
+    }
+
+    async function promptUpdateSeverity(id, curSev) {
+      const val = prompt(`Update triage severity for Patient #${id} (1=Critical .. 5=Routine):`, String(curSev));
+      if (val === null) return;
+      const cond = prompt("New condition note (leave blank to keep existing):", "");
+      await api("/api/update-severity", { id, severity: Number(val), condition: cond || "" });
+    }
+
+    async function dischargePatient(id) {
+      const notes = prompt(`Discharge summary notes for Patient #${id}:`, "Recovered / Discharged");
+      if (notes === null) return;
+      await api("/api/discharge", { id, notes });
+    }
+
+    async function deletePatient(id) {
+      if (!confirm(`Remove Patient #${id} from all data structures?`)) return;
+      await api("/api/delete", { id });
+    }
+
+    async function undoAction() { await api("/api/undo", {}); }
+    async function loadDemo() { await api("/api/demo", {}); }
+    async function resetAll() { await api("/api/reset", {}); }
+
+    function renderHeapSvg(levelOrder) {
+      const wrap = document.getElementById("heap-tree-svg");
+      if (!levelOrder.length) {
+        wrap.innerHTML = `<div class="empty-msg">Emergency Min-Heap is empty (0 nodes).</div>`;
+        return;
+      }
+      const n = Math.min(levelOrder.length, 15);
+      const width = 760, height = n > 7 ? 250 : (n > 3 ? 190 : 125);
+      const coords = [];
+      for (let i = 0; i < n; i++) {
+        const level = Math.floor(Math.log2(i + 1));
+        const posInLevel = i - ((1 << level) - 1);
+        const slots = 1 << level;
+        const x = ((posInLevel + 0.5) / slots) * width;
+        const y = 34 + level * 66;
+        coords.push({ x, y });
+      }
+      const sevColor = { 1: "#ef4444", 2: "#f97316", 3: "#eab308", 4: "#22c55e", 5: "#06b6d4" };
+      let svg = `<svg viewBox="0 0 ${width} ${height}" width="100%" style="max-height:${height}px">`;
+      for (let i = 1; i < n; i++) {
+        const p = Math.floor((i - 1) / 2);
+        svg += `<line x1="${coords[p].x}" y1="${coords[p].y}" x2="${coords[i].x}" y2="${coords[i].y}" stroke="#334155" stroke-width="2"/>`;
+      }
+      for (let i = 0; i < n; i++) {
+        const p = levelOrder[i];
+        const c = coords[i];
+        const fill = sevColor[p.severity] || "#38bdf8";
+        svg += `
+          <g>
+            <circle cx="${c.x}" cy="${c.y}" r="22" fill="#0f172a" stroke="${fill}" stroke-width="3"/>
+            <text x="${c.x}" y="${c.y - 2}" text-anchor="middle" fill="#f8fafc" font-size="11" font-weight="700">#${p.id}</text>
+            <text x="${c.x}" y="${c.y + 11}" text-anchor="middle" fill="${fill}" font-size="10" font-weight="700">S${p.severity}</text>
+            <text x="${c.x}" y="${c.y + 34}" text-anchor="middle" fill="#94a3b8" font-size="10">${esc(p.name.split(" ")[0])} [i=${i}]</text>
+          </g>`;
+      }
+      svg += `</svg>`;
+      wrap.innerHTML = svg;
+    }
+
+    function patientTableHtml(list, mode) {
+      if (!list.length) return `<div class="empty-msg">No patients in this structure.</div>`;
+      let rows = list.map((p, idx) => {
+        let actions = "";
+        if (mode === "waiting") {
+          actions = `
+            <button class="btn-sm" onclick="promptUpdateSeverity(${p.id}, ${p.severity})">Update Sev</button>
+            <button class="btn-sm btn-danger" onclick="deletePatient(${p.id})">Remove</button>`;
+        } else if (mode === "dll") {
+          actions = (p.status === 2)
+            ? `<button class="btn-sm btn-primary" onclick="dischargePatient(${p.id})">Discharge</button>
+               <button class="btn-sm btn-danger" onclick="deletePatient(${p.id})">Remove</button>`
+            : `<button class="btn-sm btn-danger" onclick="deletePatient(${p.id})">Remove</button>`;
+        } else {
+          actions = `<button class="btn-sm btn-danger" onclick="deletePatient(${p.id})">Delete</button>`;
+        }
+        return `<tr>
+          <td>${idx + 1}</td>
+          <td><strong>#${p.id}</strong></td>
+          <td>${esc(p.name)} (${p.age})</td>
+          <td><span class="sev-pill sev-${p.severity}">${esc(p.severityLabel)}</span></td>
+          <td>${esc(p.condition)}</td>
+          <td>${esc(p.statusLabel)}</td>
+          <td>${actions}</td>
+        </tr>`;
+      }).join("");
+      return `<table>
+        <thead><tr><th>#</th><th>ID</th><th>Patient</th><th>Severity</th><th>Condition</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>`;
+    }
+
+    function renderTreatmentList(dll) {
+      const items = dllReversed ? [...dll.forward].reverse() : dll.forward;
+      const chain = document.getElementById("dll-chain");
+      if (!items.length) {
+        chain.innerHTML = `<div class="empty-msg" style="width:100%">Treatment Doubly Linked List is empty.</div>`;
+      } else {
+        chain.innerHTML = `<span class="badge-tech">${dllReversed ? "TAIL -> HEAD" : "HEAD -> TAIL"}</span>` +
+          items.map(p => `<div class="dll-node"><strong>#${p.id}</strong> ${esc(p.name)}<br/><span style="color:var(--muted)">${esc(p.statusLabel)} · ${esc(p.wardOrNotes)}</span></div>`)
+               .join(`<span class="dll-arrow">⇄</span>`);
+      }
+      document.getElementById("dll-table-wrap").innerHTML = patientTableHtml(items, "dll");
+    }
+
+    function render(data) {
+      document.getElementById("reg-id").value = data.suggestedNextId || 1001;
+      document.getElementById("m-er").textContent = `${data.erHeap.size} / ${data.erHeap.capacity}`;
+      document.getElementById("m-opd").textContent = `${data.opdQueue.size} / ${data.opdQueue.capacity}`;
+      document.getElementById("m-opd-ptr").textContent = `front: ${data.opdQueue.frontIdx}, rear: ${data.opdQueue.rearIdx} (O(1) FIFO)`;
+      document.getElementById("m-hash").textContent = `${data.hashTable.size} / ${data.hashTable.capacity}`;
+      document.getElementById("m-hash-lf").textContent = `${data.hashTable.numBuckets} Buckets | Load: ${data.hashTable.loadFactor.toFixed(2)}`;
+      document.getElementById("m-dll").textContent = `${data.treatmentList.size}`;
+      document.getElementById("m-stack").textContent = `${data.undoStack.size} / ${data.undoStack.capacity}`;
+
+      // Search Result
+      const sb = document.getElementById("search-box");
+      if (data.searchResult) {
+        const p = data.searchResult;
+        sb.innerHTML = `<div class="search-hit">
+          <strong>#${p.id} ${esc(p.name)}</strong> (Age ${p.age})<br/>
+          Severity: <span class="sev-pill sev-${p.severity}">${esc(p.severityLabel)}</span><br/>
+          Condition: ${esc(p.condition)}<br/>
+          Status: ${esc(p.statusLabel)}<br/>
+          Location: <code>${esc(data.searchLocation)}</code>
+        </div>`;
+      } else {
+        sb.innerHTML = "";
+      }
+
+      // 1. ER Heap
+      renderHeapSvg(data.erHeap.levelOrder);
+      document.getElementById("er-table-wrap").innerHTML = patientTableHtml(data.erHeap.sortedOrder, "waiting");
+
+      // 2. OPD Circular Queue
+      const slots = document.getElementById("opd-slots");
+      if (!data.opdQueue.items.length) {
+        slots.innerHTML = `<div class="empty-msg" style="width:100%">OPD Circular Queue is empty.</div>`;
+      } else {
+        slots.innerHTML = data.opdQueue.items.map((p, i) => {
+          const slotIdx = (data.opdQueue.frontIdx + i) % data.opdQueue.capacity;
+          return `<div class="slot-box ${i === 0 ? "front-slot" : ""}">
+            <div style="color:var(--muted);font-size:11px;">Slot [${slotIdx}] ${i === 0 ? "· FRONT" : ""}${i === data.opdQueue.items.length - 1 ? " · REAR" : ""}</div>
+            <strong>#${p.id}</strong> ${esc(p.name)}<br/>
+            <span class="sev-pill sev-${p.severity}">${esc(p.severityLabel)}</span>
+          </div>`;
+        }).join("");
+      }
+      document.getElementById("opd-table-wrap").innerHTML = patientTableHtml(data.opdQueue.items, "waiting");
+
+      // 3. Treatment DLL
+      renderTreatmentList(data.treatmentList);
+
+      // 4. Hash Table
+      const hb = document.getElementById("hash-buckets");
+      hb.innerHTML = data.hashTable.buckets.length
+        ? data.hashTable.buckets.map(b => `<div class="slot-box"><strong>Bucket [${b.bucket}]</strong><br/>Chain len: ${b.chainLen}</div>`).join("")
+        : `<div class="empty-msg" style="width:100%">All 53 Hash Buckets are empty.</div>`;
+      document.getElementById("hash-table-wrap").innerHTML = patientTableHtml(data.hashTable.records, "hash");
+
+      // 5. Undo Stack
+      const sl = document.getElementById("stack-list");
+      sl.innerHTML = data.undoStack.items.length
+        ? `<table><thead><tr><th>Stack Pos</th><th>Action ID</th><th>Operation Summary</th></tr></thead><tbody>` +
+          data.undoStack.items.map((a, idx) => `<tr><td>${idx === 0 ? "<strong>TOP</strong>" : idx}</td><td>#${a.actionId}</td><td>${esc(a.summary)}</td></tr>`).join("") +
+          `</tbody></table>`
+        : `<div class="empty-msg">Undo Stack is empty.</div>`;
+    }
+
+    api("/api/state");
+  </script>
+</body>
+</html>
