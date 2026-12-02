@@ -1,4 +1,4 @@
-# MediQueue ER — Hospital & Emergency Patient Queue System
+# OnCall — Hospital & Emergency Patient Queue System
 
 **Course:** CSE 2103 — Data Structures Lab Project  
 **Language:** Pure C++17 (Core Engine with **zero STL containers**) + Python Standard Library Web GUI Bridge
@@ -59,10 +59,3 @@ python gui_server.py
 Then open `http://127.0.0.1:8765/` in your browser (opens automatically).
 
 ---
-
-## Viva Quick Reference (For 2–3 Group Members)
-
-- **Why no STL?** All 5 structures (`EmergencyHeap`, `NormalQueue`, `PatientHashTable`, `TreatmentList`, `UndoStack`) are built manually using raw dynamic arrays (`new[]`/`delete[]`) and raw node pointers (`HashNode*`, `DLLNode*`).
-- **How are ties broken in the ER Min-Heap?** `hasHigherPriority(a, b)` compares `a.severity < b.severity` first; if equal, `a.arrivalSeq < b.arrivalSeq` ensures earlier arrivals are treated first.
-- **Why Circular Queue for OPD?** Reuses slots via `(rearIdx + 1) % capacity` in $O(1)$ without shifting elements or suffering false overflow.
-- **How does Escalation work?** When an OPD patient's severity worsens to `1..3`, `HospitalSystem::updatePatientSeverity()` removes them from `NormalQueue` and inserts them into `EmergencyHeap`, updating `PatientHashTable` in $O(1)$ average time.
